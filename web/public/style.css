@@ -1,0 +1,10 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #1d1d1f; background: #f6f6f7; }
+header { background: #0b2d5b; color: #fff; padding: 12px 24px; }
+main { max-width: 640px; margin: 40px auto; background: #fff; padding: 32px; border-radius: 8px; }
+h1 { font-size: 1.4rem; margin-top: 0; }
+button { background: #0b2d5b; color: #fff; border: 0; border-radius: 6px; padding: 10px 18px;
+  font-size: 1rem; cursor: pointer; }
+button.secondary { background: #8a1c1c; }
+label { display: block; margin: 12px 0; }
+input[type=number] { width: 8em; }
+.note { color: #555; }
