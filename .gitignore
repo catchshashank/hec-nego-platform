@@ -9,4 +9,5 @@ build/
 dist/
 node_modules/
 recordings/
+call-logs/
 runs/

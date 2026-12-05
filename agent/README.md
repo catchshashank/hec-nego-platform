@@ -18,7 +18,7 @@ The LiveKit Agents worker and the negotiation text layer.
 - `src/nego_agent/price_extractor.py`, `guardrails.py`: the simple raw-amount extractor API
   and coarse checks from the scaffold; `price_extractor` now wraps `extractor.py`.
 - `src/nego_agent/session_client.py`: client for the session service's agent endpoints.
-- `src/nego_agent/worker.py`: LiveKit entrypoint (week 2).
+- `src/nego_agent/worker.py`: LiveKit entrypoint (`python -m nego_agent dev`); see [docs/voice-loop.md](../docs/voice-loop.md) for the voice loop, recording and call log.
 - `designs/`: agent designs registered with `scripts/register_designs.py`.
 
 The bargaining zone is drawn by the session service and handed to the agent, so the

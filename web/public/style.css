@@ -8,3 +8,7 @@ button.secondary { background: #8a1c1c; }
 label { display: block; margin: 12px 0; }
 input[type=number] { width: 8em; }
 .note { color: #555; }
+
+.speakers { display: flex; gap: 12px; }
+.who { padding: 6px 14px; border: 2px solid #ccc; border-radius: 999px; }
+.who.speaking { border-color: #0a7d32; background: #eefaf1; }
