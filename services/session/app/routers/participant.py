@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import media
 from ..assignment import NoDesignAvailable, assign
 from ..config import Settings, get_settings
 from ..db import get_db
@@ -115,7 +116,8 @@ def begin(
 def start_call(
     session_id: uuid.UUID, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)
 ):
-    """Participant is ready to talk. Recording starts when the agent joins the room."""
+    """Participant is ready to talk. Creates the room with recording attached (first call)
+    or brings the agent back (rejoin), and returns a LiveKit token for the browser."""
     s = get_session_or_404(db, session_id)
     require_state(s, "briefing", "in_call")  # in_call: reconnect after a reload
     if s.state == "briefing":
@@ -125,8 +127,20 @@ def start_call(
     else:
         log_event(db, s, "service", "call_rejoined")
     db.commit()
-    # TODO(week 2): dispatch the LiveKit agent to s.room_name and mint a participant token.
-    return CallStartOut(session_id=s.id, room_name=s.room_name, call_seconds=settings.call_seconds)
+    if not media.enabled(settings):  # no LiveKit configured: tests, page-only work
+        return CallStartOut(session_id=s.id, room_name=s.room_name, call_seconds=settings.call_seconds)
+    try:
+        url, token, what = media.start_media(settings, s.room_name, str(s.id))
+    except Exception as e:
+        log_event(db, s, "service", "media_error", error=repr(e))
+        db.commit()
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "could not start the call") from e
+    log_event(db, s, "service", what, room=s.room_name, recording=settings.recording_enabled)
+    db.commit()
+    return CallStartOut(
+        session_id=s.id, room_name=s.room_name, media_url=url, media_token=token,
+        call_seconds=settings.call_seconds,
+    )
 
 
 @router.post("/{session_id}/call/end", response_model=SessionOut)

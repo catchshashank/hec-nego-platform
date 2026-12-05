@@ -7,6 +7,7 @@
   const $ = (id) => document.getElementById(id);
   let session = null;
   let timer = null;
+  let room = null; // LiveKit room while the call runs
 
   function show(name) {
     document.querySelectorAll("main > section").forEach((s) => (s.hidden = true));
@@ -79,14 +80,46 @@
     const c = await call("POST", `/v1/sessions/${session.id}/call/start`);
     session = await call("GET", `/v1/sessions/${session.id}`);
     show("call");
-    // TODO(week 2): join the LiveKit room c.room_name with c.media_url / c.media_token.
-    $("call-status").textContent = c.media_token
-      ? "Connected. Speak normally." : "Voice is not connected yet (development build).";
     countdown($("call-timer"), c.call_seconds - elapsed(session.call_started_at), endCall);
+    if (!c.media_token) {
+      $("call-status").textContent = "Voice is not connected yet (development build).";
+      return;
+    }
+    await joinRoom(c);
+  }
+
+  async function joinRoom(c) {
+    const { Room, RoomEvent, Track } = window.LivekitClient;
+    if (room) await room.disconnect();
+    room = new Room({
+      audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    room.on(RoomEvent.TrackSubscribed, (track) => {
+      if (track.kind === Track.Kind.Audio) document.body.appendChild(track.attach());
+    });
+    room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      const me = room.localParticipant.identity;
+      $("you-speaking").classList.toggle("speaking", speakers.some((p) => p.identity === me));
+      $("agent-speaking").classList.toggle("speaking", speakers.some((p) => p.identity !== me));
+    });
+    room.on(RoomEvent.ParticipantConnected, () => {
+      $("call-status").textContent = "Connected. Speak normally.";
+      logEvent("agent_joined");
+    });
+    room.on(RoomEvent.Reconnecting, () => logEvent("media_reconnecting"));
+    room.on(RoomEvent.Reconnected, () => logEvent("media_reconnected"));
+    room.on(RoomEvent.Disconnected, (reason) => logEvent("media_disconnected", { reason }));
+    $("call-status").textContent = "Connecting to the agent...";
+    await room.connect(c.media_url, c.media_token);
+    await room.localParticipant.setMicrophoneEnabled(true);
+    await room.startAudio();
+    logEvent("media_connected", { room: c.room_name });
+    if (room.remoteParticipants.size > 0) $("call-status").textContent = "Connected. Speak normally.";
   }
 
   async function endCall() {
     clearInterval(timer);
+    if (room) { await room.disconnect(); room = null; }
     session = await call("POST", `/v1/sessions/${session.id}/call/end`);
     render();
   }
@@ -96,6 +129,13 @@
     render();
   };
   $("btn-call").onclick = () => startCall().catch((e) => fail(e.message));
+  $("btn-mute").onclick = async () => {
+    if (!room) return;
+    const muted = room.localParticipant.isMicrophoneEnabled;
+    await room.localParticipant.setMicrophoneEnabled(!muted);
+    $("btn-mute").textContent = muted ? "Unmute" : "Mute";
+    logEvent(muted ? "mute" : "unmute");
+  };
   $("btn-end").onclick = () => endCall().catch((e) => fail(e.message));
   $("btn-confirm").onclick = async () => {
     const choice = document.querySelector("input[name=outcome]:checked");

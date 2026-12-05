@@ -37,6 +37,26 @@ class Settings(BaseSettings):
     # Pause switch: when true, no new sessions are created.
     paused: bool = False
 
+    # LiveKit (week 2). Leave livekit_url empty to run without voice (tests, page work).
+    livekit_url: str = ""  # server-side URL, e.g. wss://<project>.livekit.cloud
+    livekit_public_url: str = ""  # URL the browser uses, if different
+    livekit_api_key: str = ""
+    livekit_api_secret: str = ""
+    agent_name: str = "nego-agent"
+    room_empty_timeout_s: int = 300
+
+    # Recording: attached to the room when it is created, written by LiveKit Egress
+    # straight to EU S3-compatible storage. Consent to recording is collected in Qualtrics
+    # before the participant reaches the platform.
+    recording_enabled: bool = True
+    s3_bucket: str = ""
+    s3_region: str = "eu-central-1"
+    s3_endpoint: str = ""  # empty for AWS; set for Scaleway, OVH, MinIO, SeaweedFS
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
+    s3_force_path_style: bool = False
+    s3_prefix: str = "sessions"
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -1,0 +1,6 @@
+{
+  "_note": "Fill in from each provider's current price page before use. Units: USD. Rates are looked up by the model name in the call log.",
+  "llm": { "gpt-4.1": { "input_per_1m": 0, "cached_input_per_1m": 0, "output_per_1m": 0 } },
+  "stt": { "nova-3": { "per_minute": 0 } },
+  "tts": { "gpt-4o-mini-tts": { "per_1m_chars": 0 } }
+}

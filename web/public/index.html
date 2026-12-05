@@ -34,6 +34,9 @@
       <h1>Negotiation in progress</h1>
       <p>Time left: <strong id="call-timer"></strong></p>
       <p class="note" id="call-status">Connecting to the agent...</p>
+      <p class="speakers"><span id="you-speaking" class="who">You</span>
+        <span id="agent-speaking" class="who">Agent</span></p>
+      <button id="btn-mute" class="secondary">Mute</button>
       <button id="btn-end" class="secondary">End call</button>
     </section>
 
@@ -50,6 +53,9 @@
       <p>Redirecting you to the last part of the study...</p>
     </section>
   </main>
+  <!-- LiveKit browser client, served from our own host (no third-party CDN sees participants).
+       livekit-client 2.26.2, Apache-2.0, see vendor/livekit-client.LICENSE -->
+  <script src="vendor/livekit-client-2.26.2.umd.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>

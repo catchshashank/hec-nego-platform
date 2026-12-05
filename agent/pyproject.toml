@@ -9,9 +9,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# The voice worker. Pinned when the LiveKit spike lands (week 2).
-voice = ["livekit-agents>=1.0"]
-dev = ["pytest>=8"]
+# The voice worker (LiveKit Agents, speech and LLM plugins, S3 upload of call logs).
+voice = [
+  "livekit-agents[deepgram,openai,cartesia,silero]~=1.9.1",
+  "livekit-api>=1.0",
+  "boto3>=1.35",
+  "python-dotenv>=1.0",
+]
+dev = ["nego-agent[voice]", "pytest>=8", "pytest-asyncio>=0.24"]
 
 [build-system]
 requires = ["setuptools>=69"]
@@ -23,3 +28,5 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

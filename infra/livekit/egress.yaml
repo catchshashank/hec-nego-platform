@@ -1,0 +1,7 @@
+# Local LiveKit Egress (recording) for development only.
+api_key: devkey
+api_secret: devsecret_change_me_at_least_32_chars
+ws_url: ws://livekit:7880
+redis:
+  address: redis:6379
+log_level: info

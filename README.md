@@ -28,6 +28,9 @@ Prolific participants in the last week of January).
 | [`infra/`](infra/) | Docker Compose for local dev; later EU hosting | Platform |
 | [`docs/`](docs/) | Architecture, session API, data model and codebook, OpenAPI file | Everyone |
 
+The voice loop (LiveKit worker, recording, call logs, EU settings) is described in
+[docs/voice-loop.md](docs/voice-loop.md).
+
 The three parts talk only through the documented [session API](docs/session-api.md),
 so the web page or the hosting can be rebuilt by a contractor without touching the agent
 or the data model.
