@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HEC negotiation study</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><strong>HEC Paris</strong> · Negotiation study</header>
+  <main>
+    <section id="screen-error" hidden>
+      <h1>Something went wrong</h1>
+      <p id="error-text"></p>
+    </section>
+
+    <section id="screen-start" hidden>
+      <h1>Welcome</h1>
+      <p>You will negotiate a price, by voice, with an AI agent. When you press Start you
+        will be told whether you are the buyer or the seller and get a few minutes to read
+        your brief. Please use a headset in a quiet room.</p>
+      <button id="btn-begin">Start</button>
+    </section>
+
+    <section id="screen-brief" hidden>
+      <h1>Your role: <span id="brief-role"></span></h1>
+      <p id="brief-value"></p>
+      <p>The call lasts up to <span id="brief-call-min"></span> minutes. The call starts
+        automatically in <strong id="prep-timer"></strong>, or when you are ready.</p>
+      <button id="btn-call">I'm ready, start the call</button>
+    </section>
+
+    <section id="screen-call" hidden>
+      <h1>Negotiation in progress</h1>
+      <p>Time left: <strong id="call-timer"></strong></p>
+      <p class="note" id="call-status">Connecting to the agent...</p>
+      <button id="btn-end" class="secondary">End call</button>
+    </section>
+
+    <section id="screen-confirm" hidden>
+      <h1>How did it end?</h1>
+      <label><input type="radio" name="outcome" value="deal"> We agreed a price of
+        <input type="number" id="confirm-price" min="0" step="1"></label>
+      <label><input type="radio" name="outcome" value="no_deal"> No deal</label>
+      <button id="btn-confirm">Confirm</button>
+    </section>
+
+    <section id="screen-done" hidden>
+      <h1>Thank you</h1>
+      <p>Redirecting you to the last part of the study...</p>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
