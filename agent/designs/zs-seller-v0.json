@@ -1,0 +1,11 @@
+{
+  "id": "zs-seller-v0",
+  "agent_role": "seller",
+  "version": "0",
+  "prompt_hash": "set-by-register-script",
+  "llm_model": "TBD-pinned-snapshot",
+  "voice_id": null,
+  "config": {"strategy": "zero-shot", "temperature": 0.7},
+  "quota": 0,
+  "active": true
+}

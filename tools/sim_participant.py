@@ -4,7 +4,8 @@ publishes audio (a WAV file, or a test tone), then leaves.
   python tools/sim_participant.py --pid sim-01 --seconds 20
   python tools/sim_participant.py --pid sim-02 --wav tests/hello_offer.wav
 
-Needs the session service running (default http://localhost:8000).
+Goes through the participant API like the web page: create session, begin, call/start.
+Needs the session service running with LiveKit configured (default http://localhost:8000).
 """
 
 from __future__ import annotations
@@ -23,15 +24,22 @@ SR = 48000
 FRAME = SR // 100  # 10 ms
 
 
-def create_session(base: str, pid: str) -> dict:
+def _post(opener, url: str, body: dict | None = None) -> dict:
     req = urllib.request.Request(
-        f"{base}/api/sessions",
-        data=json.dumps({"participant_id": pid, "recording_consent": True}).encode(),
-        headers={"Content-Type": "application/json"},
+        url, data=json.dumps(body or {}).encode(), headers={"Content-Type": "application/json"}
     )
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open(req) as r:
         return json.loads(r.read())
+
+
+def create_session(base: str, pid: str) -> dict:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    s = _post(opener, f"{base}/v1/sessions", {"participant_id": pid})
+    _post(opener, f"{base}/v1/sessions/{s['id']}/begin")
+    c = _post(opener, f"{base}/v1/sessions/{s['id']}/call/start")
+    if not c.get("media_token"):
+        raise SystemExit("call/start returned no media token: is NEGO_LIVEKIT_URL set?")
+    return c
 
 
 def load_wav(path: str) -> np.ndarray:
@@ -61,10 +69,10 @@ async def main() -> None:
     ap.add_argument("--wav")
     args = ap.parse_args()
 
-    s = create_session(args.base, args.pid)
-    print("session", s["session_id"], "room", s["room"])
+    c = create_session(args.base, args.pid)
+    print("session", c["session_id"], "room", c["room_name"])
     room = rtc.Room()
-    await room.connect(s["livekit_url"], s["token"])
+    await room.connect(c["media_url"], c["media_token"])
     source = rtc.AudioSource(SR, 1)
     track = rtc.LocalAudioTrack.create_audio_track("microphone", source)
     opts = rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE)

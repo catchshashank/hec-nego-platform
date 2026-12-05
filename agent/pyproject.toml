@@ -1,25 +1,32 @@
 [project]
 name = "nego-agent"
 version = "0.1.0"
-description = "LiveKit voice agent for the HEC human-AI negotiation platform"
+description = "Voice negotiation agent (LiveKit Agents worker + negotiation logic)"
 requires-python = ">=3.11"
 dependencies = [
+  "httpx>=0.27",
+  "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+# The voice worker (LiveKit Agents, speech and LLM plugins, S3 upload of call logs).
+voice = [
   "livekit-agents[deepgram,openai,cartesia,silero]~=1.9.1",
   "livekit-api>=1.0",
   "boto3>=1.35",
   "python-dotenv>=1.0",
 ]
-
-[project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+dev = ["nego-agent[voice]", "pytest>=8", "pytest-asyncio>=0.24"]
 
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-packages = ["nego_agent"]
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

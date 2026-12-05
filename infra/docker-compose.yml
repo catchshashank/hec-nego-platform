@@ -1,0 +1,76 @@
+# Local development stack: Postgres, the session service, MinIO (stand-in for EU S3
+# storage), the participant page, and LiveKit (media server + Egress recorder + Redis).
+# The voice agent runs on the host: see docs/voice-loop.md.
+#   cp infra/.env.example infra/.env && docker compose -f infra/docker-compose.yml up --build
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: nego
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: nego
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nego"]
+      interval: 3s
+      retries: 20
+
+  session:
+    build: ../services/session
+    environment:
+      NEGO_DATABASE_URL: postgresql+psycopg://nego:${POSTGRES_PASSWORD:-change-me}@db:5432/nego
+      NEGO_SERVICE_TOKEN: ${NEGO_SERVICE_TOKEN:-dev-service-token}
+      NEGO_STUDY_ID: ${NEGO_STUDY_ID:-study2-pilot}
+      NEGO_COMPLETION_REDIRECT_URL: ${NEGO_COMPLETION_REDIRECT_URL:-}
+      NEGO_LIVEKIT_URL: ws://livekit:7880
+      NEGO_LIVEKIT_PUBLIC_URL: ws://localhost:7880
+      NEGO_LIVEKIT_API_KEY: devkey
+      NEGO_LIVEKIT_API_SECRET: devsecret_change_me_at_least_32_chars
+      # Egress runs inside this network, so it reaches MinIO by service name.
+      NEGO_S3_ENDPOINT: http://minio:9000
+      NEGO_S3_BUCKET: ${S3_BUCKET:-nego-audio}
+      NEGO_S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minio}
+      NEGO_S3_SECRET_KEY: ${S3_SECRET_KEY:-minio-secret}
+      NEGO_S3_FORCE_PATH_STYLE: "true"
+      NEGO_CORS_ORIGINS: '["http://localhost:8080"]'
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["8000:8000"]
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minio-secret}
+    volumes: [audio:/data]
+    ports: ["9000:9000", "9001:9001"]
+
+  web:
+    image: nginx:alpine
+    volumes: [../web/public:/usr/share/nginx/html:ro]
+    ports: ["8080:80"]
+
+  redis:
+    image: redis:7-alpine
+
+  livekit:
+    image: livekit/livekit-server:latest
+    command: --config /etc/livekit.yaml --node-ip 127.0.0.1
+    volumes: [./livekit/livekit.yaml:/etc/livekit.yaml:ro]
+    ports: ["7880:7880", "7881:7881", "50000-50100:50000-50100/udp"]
+    depends_on: [redis]
+
+  egress:
+    image: livekit/egress:latest
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+    volumes: [./livekit/egress.yaml:/etc/egress.yaml:ro]
+    cap_add: [SYS_ADMIN]
+    shm_size: 1gb
+    depends_on: [redis, livekit]
+
+volumes:
+  pgdata:
+  audio:
