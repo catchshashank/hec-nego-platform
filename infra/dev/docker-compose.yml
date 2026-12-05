@@ -1,0 +1,28 @@
+# Local stack for developing the voice loop:
+#   LiveKit server + Egress (recording) + Redis + SeaweedFS (stand-in for EU S3).
+# The agent and session service run on the host (see docs/voice-loop.md).
+services:
+  redis:
+    image: redis:7-alpine
+
+  livekit:
+    image: livekit/livekit-server:latest
+    command: --config /etc/livekit.yaml --node-ip 127.0.0.1
+    volumes: [./livekit.yaml:/etc/livekit.yaml:ro]
+    ports: ["7880:7880", "7881:7881", "50000-50100:50000-50100/udp"]
+    depends_on: [redis]
+
+  egress:
+    image: livekit/egress:latest
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+    volumes: [./egress.yaml:/etc/egress.yaml:ro]
+    cap_add: [SYS_ADMIN]
+    shm_size: 1gb
+    depends_on: [redis, livekit]
+
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: server -s3 -s3.config=/etc/s3.json -dir=/data
+    volumes: [./s3.json:/etc/s3.json:ro]
+    ports: ["8333:8333"]

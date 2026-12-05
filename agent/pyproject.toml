@@ -1,0 +1,25 @@
+[project]
+name = "nego-agent"
+version = "0.1.0"
+description = "LiveKit voice agent for the HEC human-AI negotiation platform"
+requires-python = ">=3.11"
+dependencies = [
+  "livekit-agents[deepgram,openai,cartesia,silero]~=1.9.1",
+  "livekit-api>=1.0",
+  "boto3>=1.35",
+  "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["nego_agent"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
