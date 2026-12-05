@@ -6,8 +6,10 @@ One worker job per room. The flow per session:
   2. Build the system prompt from the design (prompts.system_prompt).
   3. Run the cascaded pipeline: streaming STT -> LLM -> guardrails -> TTS, with turn
      detection and barge-in from the framework.
-  4. After each turn: extract the offer, post the turn and its model calls.
-  5. At the end: post the outcome and register the three recorded tracks.
+  4. After each turn: extract the offer, post the turn (numbered from 1, with word
+     timings, offer_value, heddaya_acts and offer_type) and its model calls.
+  5. At the end: post the outcome with the agreement turn, and register the three tracks.
+     The session service turns this into the Study 1 files (docs/data-model.md).
 
 Not implemented yet: this file marks the interface for the LiveKit spike.
 """

@@ -83,6 +83,7 @@ class NegotiationSession(Base):
     # Outcome as recorded by the agent's price extractor
     outcome: Mapped[str | None] = mapped_column(String(16))  # deal | no_deal | aborted
     agreed_price: Mapped[float | None] = mapped_column(Float)
+    agreement_turn: Mapped[int | None] = mapped_column(Integer)  # raw turn_index of the acceptance
     # Outcome as confirmed by the participant on screen
     participant_outcome: Mapped[str | None] = mapped_column(String(16))
     participant_price: Mapped[float | None] = mapped_column(Float)
@@ -107,26 +108,51 @@ class Event(Base):
 
 
 class Turn(Base):
-    """One speaking turn, in the Study 1 turn layout (see docs/data-model.md)."""
+    """One raw turn as the agent logged it. The Study 1 export (app/study1.py) merges
+    consecutive turns by the same speaker into speaker-change turns, as Study 1 did."""
 
     __tablename__ = "turns"
     __table_args__ = (UniqueConstraint("session_id", "turn_index"),)
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
     session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sessions.id"), index=True)
-    turn_index: Mapped[int] = mapped_column(Integer)  # 0-based, in speaking order
+    turn_index: Mapped[int] = mapped_column(Integer)  # 1-based raw turn id, in speaking order
     speaker: Mapped[str] = mapped_column(String(8))  # human | agent
     role: Mapped[str] = mapped_column(String(8))  # buyer | seller
     start_ms: Mapped[int] = mapped_column(Integer)  # ms since call start, shared recording clock
     end_ms: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text)
-    offer_value: Mapped[float | None] = mapped_column(Float)  # price stated in this turn, if any
-    act_labels: Mapped[list] = mapped_column(JSON, default=list)
+    offer_value: Mapped[float | None] = mapped_column(Float)  # real offer in this turn, currency units
+    offer_value_auto: Mapped[str | None] = mapped_column(String(256))  # all numbers the extractor saw
+    heddaya_acts: Mapped[list] = mapped_column(JSON, default=list)  # codes n r p c a e
+    offer_type: Mapped[str | None] = mapped_column(String(32))  # opening offer | counteroffer | ...
     interrupted: Mapped[bool] = mapped_column(Boolean, default=False)  # cut off by barge-in
     stt_confidence: Mapped[float | None] = mapped_column(Float)
+    edited: Mapped[bool] = mapped_column(Boolean, default=False)  # text corrected by a reviewer
+    reviewer: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     session: Mapped[NegotiationSession] = relationship(back_populates="turns")
+    words: Mapped[list["Word"]] = relationship(
+        back_populates="turn", order_by="Word.word_index", cascade="all, delete-orphan"
+    )
+
+
+class Word(Base):
+    """Word timings from speech-to-text (human) or TTS alignment (agent). Study 1 words.csv;
+    the Di Stasi pause measures need them."""
+
+    __tablename__ = "words"
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    turn_id: Mapped[int] = mapped_column(ForeignKey("turns.id"), index=True)
+    word_index: Mapped[int] = mapped_column(Integer)
+    word: Mapped[str] = mapped_column(String(128))
+    start_ms: Mapped[int] = mapped_column(Integer)  # same clock as the turn
+    end_ms: Mapped[int] = mapped_column(Integer)
+    score: Mapped[float | None] = mapped_column(Float)  # STT word confidence
+
+    turn: Mapped[Turn] = relationship(back_populates="words")
 
 
 class ModelCall(Base):

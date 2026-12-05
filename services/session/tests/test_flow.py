@@ -31,10 +31,12 @@ def test_full_session_flow(client):
 
     human, agent = agent_view["human_role"], agent_view["agent_role"]
     turns = [
-        dict(turn_index=0, speaker="agent", role=agent, start_ms=0, end_ms=2100,
-             text="Hi, thanks for joining.", act_labels=["greeting"]),
-        dict(turn_index=1, speaker="human", role=human, start_ms=2600, end_ms=5200,
-             text="I could do one twenty.", offer_value=120, stt_confidence=0.93),
+        dict(turn_index=1, speaker="agent", role=agent, start_ms=0, end_ms=2100,
+             text="Hi, thanks for joining."),
+        dict(turn_index=2, speaker="human", role=human, start_ms=2600, end_ms=5200,
+             text="I could do one twenty.", offer_value=120, heddaya_acts=["n"],
+             offer_type="opening offer", stt_confidence=0.93,
+             words=[{"word": "I", "start_ms": 2600, "end_ms": 2700, "score": 0.99}]),
     ]
     for t in turns:
         assert client.post(f"/v1/agent/sessions/{sid}/turns", headers=AGENT, json=t).status_code == 201
@@ -50,7 +52,7 @@ def test_full_session_flow(client):
     assert r.status_code == 204
 
     r = client.post(f"/v1/agent/sessions/{sid}/outcome", headers=AGENT,
-                    json={"outcome": "deal", "agreed_price": 120})
+                    json={"outcome": "deal", "agreed_price": 120, "agreement_turn": 2})
     assert r.status_code == 204
     assert client.get(f"/v1/sessions/{sid}").json()["state"] == "ended"
 
@@ -59,11 +61,11 @@ def test_full_session_flow(client):
     assert body["state"] == "completed"
     assert f"session_id={sid}" in body["completion_redirect_url"]
 
-    turns_csv = client.get("/v1/admin/exports/turns.csv", headers=AGENT).text
-    rows = list(csv.DictReader(io.StringIO(turns_csv)))
-    assert [r["speaker"] for r in rows] == ["agent", "human"]
+    rows = list(csv.DictReader(io.StringIO(
+        client.get("/v1/admin/exports/turns.csv", headers=AGENT).text)))
+    assert [r["role"] for r in rows] == [agent, human]
     assert rows[1]["start_s"] == "2.6" and rows[1]["offer_value"] == "120.0"
-    assert rows[0]["act_labels"] == "greeting"
+    assert rows[1]["heddaya_acts"] == "n" and rows[1]["agreement"] == "True"
 
     sess = list(csv.DictReader(io.StringIO(
         client.get("/v1/admin/exports/sessions.csv", headers=AGENT).text)))
@@ -107,7 +109,7 @@ def test_turn_role_must_match_assignment(client):
     client.post(f"/v1/sessions/{sid}/call/start")
     wrong = "seller" if s["brief"]["role"] == "buyer" else "buyer"
     r = client.post(f"/v1/agent/sessions/{sid}/turns", headers=AGENT,
-                    json={"turn_index": 0, "speaker": "human", "role": wrong,
+                    json={"turn_index": 1, "speaker": "human", "role": wrong,
                           "start_ms": 0, "end_ms": 10, "text": "hi"})
     assert r.status_code == 422
 

@@ -829,13 +829,187 @@
         }
       }
     },
+    "/v1/admin/exports/study1.zip": {
+      "get": {
+        "tags": [
+          "researcher"
+        ],
+        "summary": "Export Study1 Bundle",
+        "description": "turns.csv, words.csv and conversations.csv in the nego-transcribe folder layout.",
+        "operationId": "export_study1_bundle_v1_admin_exports_study1_zip_get",
+        "parameters": [
+          {
+            "name": "x-service-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/exports/turns.csv": {
       "get": {
         "tags": [
           "researcher"
         ],
         "summary": "Export Turns",
+        "description": "Study 1 04_final/turns.csv layout.",
         "operationId": "export_turns_v1_admin_exports_turns_csv_get",
+        "parameters": [
+          {
+            "name": "x-service-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/exports/words.csv": {
+      "get": {
+        "tags": [
+          "researcher"
+        ],
+        "summary": "Export Words",
+        "description": "Study 1 04_final/words.csv layout.",
+        "operationId": "export_words_v1_admin_exports_words_csv_get",
+        "parameters": [
+          {
+            "name": "x-service-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/exports/conversations.csv": {
+      "get": {
+        "tags": [
+          "researcher"
+        ],
+        "summary": "Export Conversations",
+        "description": "Study 1 registry/conversations.csv layout.",
+        "operationId": "export_conversations_v1_admin_exports_conversations_csv_get",
+        "parameters": [
+          {
+            "name": "x-service-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Service-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/exports/turns_raw.csv": {
+      "get": {
+        "tags": [
+          "researcher"
+        ],
+        "summary": "Export Raw Turns",
+        "operationId": "export_raw_turns_v1_admin_exports_turns_raw_csv_get",
         "parameters": [
           {
             "name": "x-service-token",
@@ -1151,6 +1325,18 @@
               }
             ],
             "title": "Agreed Price"
+          },
+          "agreement_turn": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement Turn"
           },
           "flags": {
             "items": {
@@ -1724,7 +1910,7 @@
         "properties": {
           "turn_index": {
             "type": "integer",
-            "minimum": 0.0,
+            "minimum": 1.0,
             "title": "Turn Index"
           },
           "speaker": {
@@ -1768,12 +1954,48 @@
             ],
             "title": "Offer Value"
           },
-          "act_labels": {
+          "offer_value_auto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Value Auto"
+          },
+          "heddaya_acts": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "n",
+                "r",
+                "p",
+                "c",
+                "a",
+                "e"
+              ]
             },
             "type": "array",
-            "title": "Act Labels"
+            "title": "Heddaya Acts"
+          },
+          "offer_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "opening offer",
+                  "counteroffer",
+                  "repeat offer",
+                  "acceptance"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Type"
           },
           "interrupted": {
             "type": "boolean",
@@ -1792,6 +2014,13 @@
               }
             ],
             "title": "Stt Confidence"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordIn"
+            },
+            "type": "array",
+            "title": "Words"
           }
         },
         "type": "object",
@@ -1809,7 +2038,7 @@
         "properties": {
           "turn_index": {
             "type": "integer",
-            "minimum": 0.0,
+            "minimum": 1.0,
             "title": "Turn Index"
           },
           "speaker": {
@@ -1853,12 +2082,48 @@
             ],
             "title": "Offer Value"
           },
-          "act_labels": {
+          "offer_value_auto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Value Auto"
+          },
+          "heddaya_acts": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "n",
+                "r",
+                "p",
+                "c",
+                "a",
+                "e"
+              ]
             },
             "type": "array",
-            "title": "Act Labels"
+            "title": "Heddaya Acts"
+          },
+          "offer_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "opening offer",
+                  "counteroffer",
+                  "repeat offer",
+                  "acceptance"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Type"
           },
           "interrupted": {
             "type": "boolean",
@@ -1878,10 +2143,22 @@
             ],
             "title": "Stt Confidence"
           },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordIn"
+            },
+            "type": "array",
+            "title": "Words"
+          },
           "session_id": {
             "type": "string",
             "format": "uuid",
             "title": "Session Id"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited",
+            "default": false
           }
         },
         "type": "object",
@@ -1935,6 +2212,42 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WordIn": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End Ms"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "WordIn"
       }
     }
   }

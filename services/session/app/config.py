@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     prep_seconds: int = 300
     call_seconds: int = 900
 
+    # Study 1 export conventions (docs/data-model.md)
+    short_turn_s: float = 1.0  # turns this short are flagged short_turn (Di Stasi backchannel cutoff)
+    heddaya_numeric_divisor: float = 1.0  # Study 1 coded heddaya_numeric in thousands (use 1000 then)
+
     # Where Qualtrics or Prolific should send the participant after the call.
     completion_redirect_url: str = ""
 

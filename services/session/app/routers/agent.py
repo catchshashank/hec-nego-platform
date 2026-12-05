@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..auth import require_service_token
 from ..config import Settings, get_settings
 from ..db import get_db
-from ..models import AgentDesign, AudioFile, Event, ModelCall, Turn
+from ..models import AgentDesign, AudioFile, Event, ModelCall, Turn, Word
 from ..schemas import (
     AgentDesignIn,
     AgentDesignOut,
@@ -48,7 +48,8 @@ def add_turn(session_id: uuid.UUID, body: TurnIn, db: Session = Depends(get_db))
     expected_speaker_role = s.human_role if body.speaker == "human" else s.agent_role
     if body.role != expected_speaker_role:
         raise HTTPException(422, f"{body.speaker} plays {expected_speaker_role} in this session")
-    t = Turn(session_id=s.id, **body.model_dump())
+    t = Turn(session_id=s.id, **body.model_dump(exclude={"words"}))
+    t.words = [Word(word_index=i, **w.model_dump()) for i, w in enumerate(body.words)]
     db.add(t)
     try:
         db.commit()
@@ -96,6 +97,7 @@ def agent_outcome(session_id: uuid.UUID, body: AgentOutcome, db: Session = Depen
     if body.outcome == "deal" and body.agreed_price is None:
         raise HTTPException(422, "agreed_price is required when outcome is deal")
     s.outcome, s.agreed_price = body.outcome, body.agreed_price
+    s.agreement_turn = body.agreement_turn
     s.flags = [*s.flags, *body.flags]
     if s.participant_outcome and (
         s.participant_outcome != body.outcome or s.participant_price != body.agreed_price

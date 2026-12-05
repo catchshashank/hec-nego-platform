@@ -53,7 +53,8 @@ cd agent && pip install -e ".[dev]" && pytest -q
 
 ## Status
 
-- [x] Repo layout, session API, data schema, exports, participant page skeleton
+- [x] Repo layout, session API, data schema, participant page skeleton
+- [x] Exports in the Study 1 layout (turns, words, conversations), checked by running nego-transcribe's step 6 on them
 - [ ] Week 2: LiveKit voice loop, track recording to EU storage, call logging
 - [ ] Week 3: conversation state, price extractor agent, guardrails in the loop
 - [ ] Weeks 4–8: design registry pool, self-play, deployment, pilot

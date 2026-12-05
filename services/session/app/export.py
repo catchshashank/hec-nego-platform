@@ -1,7 +1,6 @@
-"""CSV exports for analysis. Column names and meanings are listed in docs/data-model.md.
-
-turns.csv is the long, one-row-per-turn layout the Study 1 pipelines (Heddaya act
-labels, Di Stasi, emotion) read. sessions.csv has one row per session.
+"""Platform exports: sessions.csv (one row per session, with assignment and timing) and
+turns_raw.csv (turns as logged, before merging). The Study 1 layout is in app/study1.py.
+Column meanings: docs/data-model.md.
 """
 
 import csv
@@ -13,16 +12,16 @@ from sqlalchemy.orm import Session
 
 from .models import AudioFile, NegotiationSession, Turn
 
-TURN_COLUMNS = [
+RAW_TURN_COLUMNS = [
     "study_id", "session_id", "participant_id", "agent_design_id", "human_role",
-    "turn_index", "speaker", "role", "start_s", "end_s", "duration_s", "text",
-    "offer_value", "act_labels", "interrupted", "stt_confidence",
+    "turn_index", "speaker", "role", "start_s", "end_s", "text", "offer_value",
+    "offer_value_auto", "heddaya_acts", "offer_type", "interrupted", "stt_confidence", "n_words",
 ]
 
 SESSION_COLUMNS = [
     "study_id", "session_id", "participant_id", "external_ref", "state",
     "human_role", "agent_role", "agent_design_id", "buyer_value", "seller_cost",
-    "zone_size", "assignment_seed", "created_at", "call_started_at", "call_ended_at",
+    "zone_size", "assignment_seed", "agreement_turn", "created_at", "call_started_at", "call_ended_at",
     "call_duration_s", "outcome", "agreed_price", "participant_outcome",
     "participant_price", "n_turns", "audio_participant", "audio_agent", "audio_mixed", "flags",
 ]
@@ -41,7 +40,9 @@ def _iso(dt):
     return dt.isoformat() if dt else ""
 
 
-def turns_csv(db: Session, study_id: str) -> str:
+def raw_turns_csv(db: Session, study_id: str) -> str:
+    """Turns exactly as the agent logged them (not merged), with the platform-only fields
+    (speaker, barge-in, STT confidence) that the Study 1 layout has no column for."""
     q = (
         select(Turn, NegotiationSession)
         .join(NegotiationSession, Turn.session_id == NegotiationSession.id)
@@ -55,15 +56,17 @@ def turns_csv(db: Session, study_id: str) -> str:
                 "study_id": s.study_id, "session_id": s.id, "participant_id": s.participant_id,
                 "agent_design_id": s.agent_design_id, "human_role": s.human_role,
                 "turn_index": t.turn_index, "speaker": t.speaker, "role": t.role,
-                "start_s": t.start_ms / 1000, "end_s": t.end_ms / 1000,
-                "duration_s": (t.end_ms - t.start_ms) / 1000, "text": t.text,
+                "start_s": t.start_ms / 1000, "end_s": t.end_ms / 1000, "text": t.text,
                 "offer_value": "" if t.offer_value is None else t.offer_value,
-                "act_labels": ";".join(t.act_labels or []),
+                "offer_value_auto": t.offer_value_auto or "",
+                "heddaya_acts": ",".join(t.heddaya_acts or []),
+                "offer_type": t.offer_type or "",
                 "interrupted": int(t.interrupted),
                 "stt_confidence": "" if t.stt_confidence is None else t.stt_confidence,
+                "n_words": len(t.words),
             }
 
-    return _csv(TURN_COLUMNS, rows())
+    return _csv(RAW_TURN_COLUMNS, rows())
 
 
 def sessions_csv(db: Session, study_id: str) -> str:
@@ -92,6 +95,7 @@ def sessions_csv(db: Session, study_id: str) -> str:
                 "zone_size": (s.buyer_value - s.seller_cost)
                 if s.buyer_value is not None and s.seller_cost is not None else "",
                 "assignment_seed": s.assignment_seed if s.assignment_seed is not None else "",
+                "agreement_turn": s.agreement_turn if s.agreement_turn is not None else "",
                 "created_at": _iso(s.created_at), "call_started_at": _iso(s.call_started_at),
                 "call_ended_at": _iso(s.call_ended_at), "call_duration_s": dur,
                 "outcome": s.outcome or "", "agreed_price": "" if s.agreed_price is None else s.agreed_price,

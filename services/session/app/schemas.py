@@ -92,17 +92,33 @@ class AgentSessionOut(_Out):
     call_seconds: int
 
 
+HeddayaAct = Literal["n", "r", "p", "c", "a", "e"]  # new, repeat, push, comparison, allowance, end
+OfferType = Literal["opening offer", "counteroffer", "repeat offer", "acceptance"]
+
+
+class WordIn(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    word: str
+    start_ms: int = Field(ge=0)
+    end_ms: int = Field(ge=0)
+    score: float | None = None
+
+
 class TurnIn(BaseModel):
-    turn_index: int = Field(ge=0)
+    turn_index: int = Field(ge=1)
     speaker: Literal["human", "agent"]
     role: Role
     start_ms: int = Field(ge=0)
     end_ms: int = Field(ge=0)
     text: str
     offer_value: float | None = None
-    act_labels: list[str] = Field(default_factory=list)
+    offer_value_auto: str | None = None
+    heddaya_acts: list[HeddayaAct] = Field(default_factory=list)
+    offer_type: OfferType | None = None
     interrupted: bool = False
     stt_confidence: float | None = Field(default=None, ge=0, le=1)
+    words: list[WordIn] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _order(self) -> "TurnIn":
@@ -113,6 +129,7 @@ class TurnIn(BaseModel):
 
 class TurnOut(TurnIn, _Out):
     session_id: uuid.UUID
+    edited: bool = False
 
 
 class ModelCallIn(BaseModel):
@@ -142,6 +159,7 @@ class AudioFileIn(BaseModel):
 class AgentOutcome(BaseModel):
     outcome: Outcome
     agreed_price: float | None = None
+    agreement_turn: int | None = Field(default=None, ge=1)  # raw turn_index of the acceptance
     flags: list[str] = Field(default_factory=list)
 
 

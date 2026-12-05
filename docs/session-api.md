@@ -21,11 +21,11 @@ The brief only ever contains the participant's own value, never the agent's.
 | Call | Effect |
 |---|---|
 | `GET /v1/agent/sessions/{id}` | Roles, both values, agent design, room, call length. |
-| `POST /v1/agent/sessions/{id}/turns` | One turn (see data model). 409 on a repeated `turn_index`; 422 if the role does not match the assignment. |
+| `POST /v1/agent/sessions/{id}/turns` | One raw turn: `turn_index` (from 1), speaker, role, start/end ms, text, `offer_value`, `offer_value_auto`, `heddaya_acts`, `offer_type`, `interrupted`, `stt_confidence` and `words` (word, start_ms, end_ms, score). 409 on a repeated `turn_index`; 422 if the role does not match the assignment. |
 | `GET /v1/agent/sessions/{id}/turns` | Turns so far. |
 | `POST /v1/agent/sessions/{id}/model-calls` | One STT, LLM, extractor or TTS call. |
 | `POST /v1/agent/sessions/{id}/audio` `{track, uri, …}` | Registers or replaces a recorded track. |
-| `POST /v1/agent/sessions/{id}/outcome` `{outcome, agreed_price?, flags}` | Agent's record of the result; ends the call if running. A mismatch with the participant's confirmation adds the `outcome_mismatch` flag. |
+| `POST /v1/agent/sessions/{id}/outcome` `{outcome, agreed_price?, agreement_turn?, flags}` | Agent's record of the result; ends the call if running. A mismatch with the participant's confirmation adds the `outcome_mismatch` flag. |
 | `POST /v1/agent/sessions/{id}/events` | Agent-side events (barge-in, reconnect, guardrail hit). |
 | `PUT /v1/agent/designs/{id}`, `GET /v1/agent/designs` | Register and list agent designs. |
 
@@ -33,8 +33,10 @@ The brief only ever contains the participant's own value, never the agent's.
 
 | Call | Effect |
 |---|---|
-| `GET /v1/admin/exports/turns.csv` | One row per turn. |
-| `GET /v1/admin/exports/sessions.csv` | One row per session. |
+| `GET /v1/admin/exports/study1.zip` | Study 1 bundle: `data/04_final/turns.csv`, `data/04_final/words.csv`, `registry/conversations.csv` |
+| `GET /v1/admin/exports/turns.csv`, `words.csv`, `conversations.csv` | The same files one at a time (Study 1 layout) |
+| `GET /v1/admin/exports/turns_raw.csv` | Raw turns before merging, with platform-only fields |
+| `GET /v1/admin/exports/sessions.csv` | One row per session: assignment, timing, outcomes, audio |
 | `POST /v1/admin/sessions/{id}/abort?reason=` | Ends a session as `aborted`. |
 
 Pause new sessions with `NEGO_PAUSED=true`.
