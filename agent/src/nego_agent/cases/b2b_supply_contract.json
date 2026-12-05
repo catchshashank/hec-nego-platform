@@ -1,0 +1,20 @@
+{
+  "case_id": "b2b_supply_contract_v0",
+  "title": "Two-year sensor supply contract",
+  "description": "A two-year contract to supply 10,000 industrial temperature sensors, delivered quarterly, with standard warranty. The only open term is the total contract price.",
+  "unit_label": "thousand euros",
+  "unit_scale": 1000,
+  "price_band": [20, 400],
+  "case_numbers": [2, 10000],
+  "roles": {
+    "buyer": {
+      "value_range": [100, 200],
+      "brief": "You are buying the contract for your company. You want to pay as little as possible."
+    },
+    "seller": {
+      "value_range": [50, 150],
+      "brief": "You are selling the contract for your company. You want to be paid as much as possible."
+    }
+  },
+  "_note": "Placeholder case. Value ranges follow the plan doc default (buyer 100-200, seller 50-150). Replace description and briefs with the study case."
+}

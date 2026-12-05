@@ -9,9 +9,8 @@ import pathlib
 
 import httpx
 
-from nego_agent.prompts import prompt_hash, system_prompt
-
-PRODUCT_INFO_PLACEHOLDER = "Product information is loaded from the case file."
+from nego_agent.case import load_case
+from nego_agent.prompts import build_system_prompt, prompt_hash
 
 
 def main() -> None:
@@ -22,9 +21,10 @@ def main() -> None:
     root = pathlib.Path(__file__).resolve().parents[1] / "designs"
     for path in sorted(root.glob("*.json")):
         design = json.loads(path.read_text())
-        # Hash of the template with placeholder values; identifies the prompt version.
+        # Hash of the prompt the agent actually uses, built for the bundled case with no
+        # private value (the default design never shows the value to the LLM).
         design["prompt_hash"] = prompt_hash(
-            system_prompt(design["agent_role"], 0, PRODUCT_INFO_PLACEHOLDER)
+            build_system_prompt(load_case(), design["agent_role"], None, False)
         )
         r = httpx.put(
             f"{args.url}/v1/agent/designs/{design['id']}",
