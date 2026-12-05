@@ -11,14 +11,22 @@ dependencies = [
 [project.optional-dependencies]
 # The voice worker. Pinned when the LiveKit spike lands (week 2).
 voice = ["livekit-agents>=1.0"]
+# Claude as the wording LLM (offline self-play and the voice worker)
+anthropic = ["anthropic>=2.17"]
 dev = ["pytest>=8"]
 
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
+[project.scripts]
+nego-selfplay = "nego_agent.selfplay:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+nego_agent = ["cases/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
